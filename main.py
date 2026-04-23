@@ -26,6 +26,15 @@ HEADERS = {
     "Content-Type": "application/json",
 }
 
+INTERNAL_DOMAINS = {"interprose.com"}
+
+INTERNAL_TITLE_KEYWORDS = {
+    "daily huddle", "standup", "stand-up", "stand up",
+    "team meeting", "team sync", "weekly sync", "all hands",
+    "all-hands", "1:1", "one on one", "one-on-one",
+    "internal", "staff meeting", "company meeting",
+}
+
 
 def get_portal_id():
     resp = requests.get("https://api.hubapi.com/account-info/v3/details", headers=HEADERS)
@@ -377,6 +386,11 @@ def main():
         if not title:
             print(f"[Meeting {i}/{len(meetings)}] Geen titel — overgeslagen")
             continue
+
+        if any(kw in title.lower() for kw in INTERNAL_TITLE_KEYWORDS):
+            print(f"[Meeting {i}/{len(meetings)}] {title} — intern, overgeslagen")
+            continue
+
         print(f"[Meeting {i}/{len(meetings)}] {title}")
 
         contact_ids = get_meeting_contacts(meeting_id)
@@ -390,6 +404,13 @@ def main():
         for contact_id in contact_ids:
             print(f"  [2/3] Data ophalen voor contact {contact_id}...")
             contact = get_contact_details(contact_id)
+
+            contact_email = contact.get("properties", {}).get("email", "") or ""
+            contact_domain = contact_email.split("@")[-1].lower() if "@" in contact_email else ""
+            if contact_domain in INTERNAL_DOMAINS:
+                contact_name_log = f"{contact.get('properties', {}).get('firstname', '')} {contact.get('properties', {}).get('lastname', '')}".strip()
+                print(f"  {contact_name_log} ({contact_email}) — intern, overgeslagen")
+                continue
             notes   = get_contact_notes(contact_id)
             deals   = get_contact_deals(contact_id)
             emails  = get_combined_emails(contact_id, deals)
