@@ -175,7 +175,7 @@ def get_contact_deals(contact_id):
     return deals
 
 
-def get_combined_emails(contact_id, deals, max_emails=75):
+def get_combined_emails(contact_id, deals, max_emails=15):
     """
     Fetch emails from contact + all associated deals, deduplicate by ID,
     sort by date descending, return the most recent max_emails.
@@ -302,7 +302,7 @@ def build_payload(meeting, contact, notes, deals, emails, owner, portal_id=""):
             "date":      ts_to_date(e["properties"].get("hs_timestamp")),
             "subject":   e["properties"].get("hs_email_subject"),
             "direction": e["properties"].get("hs_email_direction"),  # INCOMING / OUTGOING
-            "body":      e["properties"].get("hs_email_text") or e["properties"].get("hs_email_html") or None,
+            "body":      (e["properties"].get("hs_email_text") or e["properties"].get("hs_email_html") or "")[:800] or None,
         }
         for e in emails
     ]
